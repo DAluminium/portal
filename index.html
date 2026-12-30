@@ -149,9 +149,11 @@ input:focus,select:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 
 .act-edit:hover{border-color:var(--teal);color:var(--teal-dark);background:var(--teal-light)}
 svg.icon{width:13px;height:13px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-.modulo-check{display:flex;gap:8px;align-items:center;margin-top:4px}
+/* Modulos em duas colunas; as permissoes extras (com title), uma por linha (30/12/2026). */
+.modulo-check{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px;align-items:center;margin-top:4px}
+.modulo-check label[title]{grid-column:1/-1}
 .modulo-check label{font-size:12px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--gray-6);cursor:pointer;display:flex;align-items:center;gap:5px}
-.modulo-check input{width:14px;height:14px;cursor:pointer}
+.modulo-check input{width:14px;height:14px;flex-shrink:0;cursor:pointer}
 
 @media(max-width:480px){.form-grid{grid-template-columns:1fr}.form-group.span2{grid-column:1}}
 
@@ -2297,6 +2299,12 @@ function veTodosOsUsuarios(){
 // Usuarios de teste (21/12/2026, pedido do Ander): login comecando com
 // "teste." so aparece e so e editado pelo admin.
 function usuarioDeTeste(u){ return /^teste\./.test(String((u&&u.username)||'').toLowerCase()); }
+// O gerente geral so aparece para o admin e para ele mesmo (30/12/2026, pedido
+// do Ander): nem o gerente que o cadastrou um dia continua vendo.
+function gerenteGeralEscondido(u){
+  return !souAdmin() && !!u && u.veTodosUsuarios===true && nivelDe(u.role)===NIVEL.gerente &&
+         String(u.username||'').toLowerCase()!==meuUsuario();
+}
 function podeMexerEm(u){
   if(meuNivel() <= nivelDe(u && u.role)) return false;
   if(usuarioDeTeste(u) && !souAdmin()) return false;
@@ -2306,7 +2314,7 @@ function podeMexerEm(u){
 // gerentes (16/12/2026, escolha do Ander). Senha, funcao, nome, WhatsApp e
 // desativar seguem so com o admin. O Worker confere de novo.
 function soModulosDe(u){
-  return veTodosOsUsuarios() && nivelDe(u && u.role)===NIVEL.gerente && !usuarioDeTeste(u) &&
+  return veTodosOsUsuarios() && nivelDe(u && u.role)===NIVEL.gerente && !usuarioDeTeste(u) && !gerenteGeralEscondido(u) &&
          String((u&&u.username)||'').toLowerCase()!==meuUsuario();
 }
 let _soModulos=false;
@@ -2472,6 +2480,7 @@ function renderUserList(){
     .map(function(u,i){ return {u:u, i:i}; })
     .filter(function(x){
       if(usuarioDeTeste(x.u) && !souAdmin()) return false;
+      if(gerenteGeralEscondido(x.u)) return false;
       return souAdmin() || criouEsse(x.u) ||
              (veTodosOsUsuarios() && nivelDe(x.u&&x.u.role)<NIVEL.admin) ||
              String((x.u&&x.u.username)||'').toLowerCase()===meuUsuario();
